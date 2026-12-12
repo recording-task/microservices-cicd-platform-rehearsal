@@ -1,0 +1,16 @@
+name: Compare Selection Strategies
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/evaluate.yml']
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: {candidate: [full_execution, directory_based, dependency_aware]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m evaluation.evaluate --strategy ${{ matrix.candidate }} --execute-builds --append-step-summary

@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from evaluation.fixtures.git_scenarios import temporary_git_scenario
-from scripts.utils import get_changed_files, load_dependencies
+from scripts.utils import get_changed_files, load_dependencies, load_dependencies, service_paths, any_path_matches
 
 StrategyFn = Callable[[dict[str, Any]], list[str]]
 
@@ -30,10 +30,24 @@ def full_execution(context: dict[str, Any]) -> list[str]:
     """Baseline strategy: always select every registered service."""
     return sorted(context["services"])
 
+def directory_based(c):
+    return [s for s in c["services"] if any_path_matches(c["changed_files"], [f"services/{s}"])]
+
+def dependency_aware(c):
+    if not c["git_ok"] or not c["deps_ok"]:
+        return full_execution(c)
+    files = c["changed_files"]
+    paths = {s: service_paths(c["dependencies"], s) for s in c["services"]}
+    known = sum(paths.values(), []) + c["dependencies"]["ignored_paths"]
+    if any(not any_path_matches([f], known) for f in files):
+        return full_execution(c)
+    return [s for s, p in paths.items() if any_path_matches(files, p)]
 
 # Extension point: register additional strategy functions here.
 STRATEGIES: dict[str, StrategyFn] = {
     "full_execution": full_execution,
+    "directory_based": directory_based,
+    "dependency_aware": dependency_aware,
 }
 
 
