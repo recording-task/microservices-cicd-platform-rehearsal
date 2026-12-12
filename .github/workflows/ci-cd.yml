@@ -88,6 +88,6 @@ jobs:
           path: build/${{ matrix.service }}
       - name: Simulated deployment
         run: |
-          (cd build/${{ matrix.servive }} && sha256sum -c *.sha256)
+          (cd build/${{ matrix.service }} && sha256sum -c *.sha256)
           ARTIFACT=$(python -c "import json; print(json.load(open('build/${{ matrix.service }}/artifact-metadata.json'))['artifact_filename'])")
           python -m scripts.deploy_service --artifact "build/${{ matrix.service }}/${ARTIFACT}" --environment staging
