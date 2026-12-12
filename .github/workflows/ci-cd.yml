@@ -35,7 +35,7 @@ jobs:
       - id: changes
         run: |
           python -m scripts.detect_changes \
-            --strategy full_execution \
+            --strategy dependency_aware \
             --base-ref "${{ github.event.before || 'HEAD~1' }}" \
             --head-ref "${{ github.sha || 'HEAD' }}" \
             --dependencies "${{ inputs.dependencies_file || 'config/dependencies.json' }}" \
@@ -44,11 +44,12 @@ jobs:
 
   build-and-test:
     needs: detect
+    if: needs.detect.outputs.services != '[]'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        service: [inventory, order, payment]
+        service: ${{ fromJSON(needs.detect.outputs.services) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -66,14 +67,16 @@ jobs:
         with:
           name: service-artifact-${{ matrix.service }}
           path: build/${{ matrix.service }}/*
+          if-no-files-found: error
 
   deploy:
-    needs: build-and-test
+    needs: [detect, build-and-test]
+    if: needs.build-and-test == 'success' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        service: [inventory, order, payment]
+        service: ${{ fromJSON(needs.detect.outputs.services) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -85,5 +88,6 @@ jobs:
           path: build/${{ matrix.service }}
       - name: Simulated deployment
         run: |
+          (cd build/${{ matrix.servive }} && sha256sum -c *.sha256)
           ARTIFACT=$(python -c "import json; print(json.load(open('build/${{ matrix.service }}/artifact-metadata.json'))['artifact_filename'])")
           python -m scripts.deploy_service --artifact "build/${{ matrix.service }}/${ARTIFACT}" --environment staging
