@@ -1,0 +1,6 @@
+{
+  "description": "Controlled validation-failure fixture for demonstrating deployment gating.",
+  "fail_services": [
+    "order"
+  ]
+}

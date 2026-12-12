@@ -1,0 +1,155 @@
+{
+  "version": "1.0",
+  "scenarios": [
+    {
+      "id": "isolated_order_change",
+      "name": "Isolated Order Service change",
+      "description": "Modify only Order Service application logic.",
+      "changed_files": [
+        "services/order/app/service.py"
+      ],
+      "git_history_complete": true,
+      "dependencies_fixture": null,
+      "expected_services": [
+        "order"
+      ]
+    },
+    {
+      "id": "isolated_inventory_change",
+      "name": "Isolated Inventory Service change",
+      "description": "Modify only Inventory Service application logic.",
+      "changed_files": [
+        "services/inventory/app/service.py"
+      ],
+      "git_history_complete": true,
+      "dependencies_fixture": null,
+      "expected_services": [
+        "inventory"
+      ]
+    },
+    {
+      "id": "isolated_payment_change",
+      "name": "Isolated Payment Service change",
+      "description": "Modify only Payment Service application logic.",
+      "changed_files": [
+        "services/payment/app/service.py"
+      ],
+      "git_history_complete": true,
+      "dependencies_fixture": null,
+      "expected_services": [
+        "payment"
+      ]
+    },
+    {
+      "id": "shared_common_change",
+      "name": "Shared library change affecting all services",
+      "description": "Modify shared/common, which all three services depend on.",
+      "changed_files": [
+        "shared/common/validation.py"
+      ],
+      "git_history_complete": true,
+      "dependencies_fixture": null,
+      "expected_services": [
+        "inventory",
+        "order",
+        "payment"
+      ]
+    },
+    {
+      "id": "shared_business_rules_change",
+      "name": "Shared library change affecting a subset of services",
+      "description": "Modify shared/business_rules, which only Order Service depends on.",
+      "changed_files": [
+        "shared/business_rules/pricing.py"
+      ],
+      "git_history_complete": true,
+      "dependencies_fixture": null,
+      "expected_services": [
+        "order"
+      ]
+    },
+    {
+      "id": "transitive_financial_change",
+      "name": "Transitive shared-library dependency change",
+      "description": "Modify shared/financial, which affects Payment directly and Order transitively via shared/business_rules.",
+      "changed_files": [
+        "shared/financial/tax.py"
+      ],
+      "git_history_complete": true,
+      "dependencies_fixture": null,
+      "expected_services": [
+        "order",
+        "payment"
+      ]
+    },
+    {
+      "id": "docs_only_change",
+      "name": "Documentation-only change",
+      "description": "Modify only documentation files, affecting no microservices.",
+      "changed_files": [
+        "docs/architecture.md"
+      ],
+      "git_history_complete": true,
+      "dependencies_fixture": null,
+      "expected_services": []
+    },
+    {
+      "id": "multiple_services_change",
+      "name": "Multiple service changes",
+      "description": "Modify both Order Service and Payment Service in one commit range.",
+      "changed_files": [
+        "services/order/app/main.py",
+        "services/payment/app/service.py"
+      ],
+      "git_history_complete": true,
+      "dependencies_fixture": null,
+      "expected_services": [
+        "order",
+        "payment"
+      ]
+    },
+    {
+      "id": "incomplete_git_history",
+      "name": "Incomplete or unavailable Git history",
+      "description": "Simulate a shallow clone or missing base commit where Git history cannot be inspected; requires conservative full validation.",
+      "changed_files": [],
+      "git_history_complete": false,
+      "dependencies_fixture": null,
+      "expected_services": [
+        "inventory",
+        "order",
+        "payment"
+      ]
+    },
+    {
+      "id": "unresolved_dependencies",
+      "name": "Malformed or empty dependency definition",
+      "description": "Use a malformed dependency definition fixture with an empty services mapping; requires conservative full validation.",
+      "changed_files": [
+        "docs/architecture.md"
+      ],
+      "git_history_complete": true,
+      "dependencies_fixture": "evaluation/fixtures/broken_dependencies.json",
+      "expected_services": [
+        "inventory",
+        "order",
+        "payment"
+      ]
+    },
+    {
+      "id": "unresolved_shared_library_reference",
+      "name": "Unresolved shared-library dependency reference",
+      "description": "Use a structurally valid dependency definition with all three services present, where a service references an undefined shared library; requires conservative full validation.",
+      "changed_files": [
+        "docs/architecture.md"
+      ],
+      "git_history_complete": true,
+      "dependencies_fixture": "evaluation/fixtures/unresolved_shared_dependency.json",
+      "expected_services": [
+        "inventory",
+        "order",
+        "payment"
+      ]
+    }
+  ]
+}

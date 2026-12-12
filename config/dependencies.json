@@ -1,0 +1,46 @@
+{
+  "version": "1.0",
+  "services": {
+    "order": {
+      "path": "services/order",
+      "depends_on": [
+        "shared/common",
+        "shared/business_rules"
+      ]
+    },
+    "inventory": {
+      "path": "services/inventory",
+      "depends_on": [
+        "shared/common"
+      ]
+    },
+    "payment": {
+      "path": "services/payment",
+      "depends_on": [
+        "shared/common",
+        "shared/financial"
+      ]
+    }
+  },
+  "shared_libraries": {
+    "shared/common": {
+      "path": "shared/common",
+      "depends_on": []
+    },
+    "shared/business_rules": {
+      "path": "shared/business_rules",
+      "depends_on": [
+        "shared/financial"
+      ]
+    },
+    "shared/financial": {
+      "path": "shared/financial",
+      "depends_on": []
+    }
+  },
+  "ignored_paths": [
+    "docs/",
+    "README.md",
+    ".gitignore"
+  ]
+}

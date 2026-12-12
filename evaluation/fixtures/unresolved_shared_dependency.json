@@ -1,0 +1,43 @@
+{
+  "version": "1.0",
+  "note": "Structurally valid dependency definition with all three services present, but containing an unresolved shared-library dependency reference.",
+  "services": {
+    "order": {
+      "path": "services/order",
+      "depends_on": [
+        "shared/common",
+        "shared/business_rules",
+        "shared/nonexistent_rules"
+      ]
+    },
+    "inventory": {
+      "path": "services/inventory",
+      "depends_on": [
+        "shared/common"
+      ]
+    },
+    "payment": {
+      "path": "services/payment",
+      "depends_on": [
+        "shared/common",
+        "shared/financial"
+      ]
+    }
+  },
+  "shared_libraries": {
+    "shared/common": {
+      "path": "shared/common",
+      "depends_on": []
+    },
+    "shared/business_rules": {
+      "path": "shared/business_rules",
+      "depends_on": [
+        "shared/financial"
+      ]
+    },
+    "shared/financial": {
+      "path": "shared/financial",
+      "depends_on": []
+    }
+  }
+}

@@ -1,0 +1,89 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: Optional deterministic scenario ID (e.g. isolated_order_change, docs_only_change)
+        required: false
+        default: ""
+      dependencies_file:
+        description: Optional dependency definition path
+        required: false
+        default: config/dependencies.json
+      simulate_validation_failure:
+        description: Optional service name to fail validation (order, inventory, payment, all)
+        required: false
+        default: ""
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      services: ${{ steps.changes.outputs.services }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - id: changes
+        run: |
+          python -m scripts.detect_changes \
+            --strategy full_execution \
+            --base-ref "${{ github.event.before || 'HEAD~1' }}" \
+            --head-ref "${{ github.sha || 'HEAD' }}" \
+            --dependencies "${{ inputs.dependencies_file || 'config/dependencies.json' }}" \
+            --scenario "${{ inputs.scenario || '' }}" \
+            --github-output
+
+  build-and-test:
+    needs: detect
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [inventory, order, payment]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - run: pip install -r requirements.txt
+      - name: Run tests
+        env:
+          SIMULATE_VALIDATION_FAILURE: ${{ inputs.simulate_validation_failure || '' }}
+        run: pytest services/${{ matrix.service }}/tests shared/tests
+      - name: Build service artifact
+        run: python -m scripts.build_service --service ${{ matrix.service }} --git-sha "${{ github.sha }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: service-artifact-${{ matrix.service }}
+          path: build/${{ matrix.service }}/*
+
+  deploy:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [inventory, order, payment]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: service-artifact-${{ matrix.service }}
+          path: build/${{ matrix.service }}
+      - name: Simulated deployment
+        run: |
+          ARTIFACT=$(python -c "import json; print(json.load(open('build/${{ matrix.service }}/artifact-metadata.json'))['artifact_filename'])")
+          python -m scripts.deploy_service --artifact "build/${{ matrix.service }}/${ARTIFACT}" --environment staging

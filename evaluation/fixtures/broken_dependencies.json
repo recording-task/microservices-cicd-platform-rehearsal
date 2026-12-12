@@ -1,0 +1,5 @@
+{
+  "version": "1.0",
+  "note": "Intentional fixture with unresolved/malformed dependency metadata for Scenario 10.",
+  "services": {}
+}
